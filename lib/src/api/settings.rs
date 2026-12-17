@@ -175,6 +175,22 @@ pub enum SettingId {
     LightsBrightness,
     LightsColor,
     LightsMode,
+    BassUp,
+    ButtonLight,
+    Auracast,
+    PlayPause,
+    #[translate("light-color-n", number = 1)]
+    LightColor1,
+    #[translate("light-color-n", number = 2)]
+    LightColor2,
+    #[translate("light-color-n", number = 3)]
+    LightColor3,
+    #[translate("light-color-n", number = 4)]
+    LightColor4,
+    #[translate("light-color-n", number = 5)]
+    LightColor5,
+    #[translate("light-color-n", number = 6)]
+    LightColor6,
     AutoLightsOffMinutes,
     ButtonsEnabled,
     AutoPowerOffPrompt,
@@ -328,10 +344,31 @@ pub enum Setting {
         /// in degrees, 0 to 360
         hue: f32,
     },
+    /// A full sRGB color. Its value is a hex string such as "#ff8000".
+    ColorPicker {
+        red: u8,
+        green: u8,
+        blue: u8,
+    },
     Action,
     TimeOfDay {
         minutes_after_midnight: i32,
     },
+}
+
+/// Formats a color as "#rrggbb", the value format of [`Setting::ColorPicker`].
+pub fn color_to_hex([red, green, blue]: [u8; 3]) -> String {
+    format!("#{red:02x}{green:02x}{blue:02x}")
+}
+
+/// Parses "#rrggbb" or "rrggbb", the value format of [`Setting::ColorPicker`].
+pub fn parse_hex_color(text: &str) -> Option<[u8; 3]> {
+    let hex = text.trim().trim_start_matches('#');
+    if hex.len() != 6 || !hex.is_ascii() {
+        return None;
+    }
+    let channel = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
+    Some([channel(0)?, channel(2)?, channel(4)?])
 }
 
 impl From<Setting> for Value {
@@ -352,6 +389,9 @@ impl From<Setting> for Value {
             Setting::MultiSelectWithRemove { values, .. } => values.into(),
             Setting::ImportString { .. } => Cow::from("").into(),
             Setting::HueColorPicker { hue } => hue.into(),
+            Setting::ColorPicker { red, green, blue } => {
+                Cow::<str>::Owned(color_to_hex([red, green, blue])).into()
+            }
             Setting::Action => Self::Bool(false),
             Setting::TimeOfDay {
                 minutes_after_midnight: minutes_since_midnight,
@@ -412,6 +452,7 @@ impl Setting {
             Self::Information { .. } => SettingMode::ReadOnly,
             Self::ImportString { .. } => SettingMode::WriteOnly,
             Self::HueColorPicker { .. } => SettingMode::ReadWrite,
+            Self::ColorPicker { .. } => SettingMode::ReadWrite,
             Self::Action { .. } => SettingMode::WriteOnly,
             Self::TimeOfDay { .. } => SettingMode::ReadWrite,
         }
@@ -471,4 +512,23 @@ pub fn localize_value(setting: Option<&Setting>, value: &Value) -> String {
 pub struct Error {
     pub setting_id: SettingId,
     pub source: Box<dyn std::error::Error + Send + Sync>,
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::*;
+
+    #[test]
+    fn hex_color_round_trips() {
+        assert_eq!(parse_hex_color("#ff8000"), Some([0xff, 0x80, 0x00]));
+        assert_eq!(parse_hex_color("00FFcc"), Some([0x00, 0xff, 0xcc]));
+        assert_eq!(color_to_hex([0x00, 0xad, 0xff]), "#00adff");
+    }
+
+    #[test]
+    fn invalid_hex_colors_are_rejected() {
+        assert_eq!(parse_hex_color("#ff80"), None);
+        assert_eq!(parse_hex_color("#gg0000"), None);
+        assert_eq!(parse_hex_color("#ff80001"), None);
+    }
 }

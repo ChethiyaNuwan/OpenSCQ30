@@ -1,0 +1,57 @@
+# Captured from a real Boom 2 Plus on firmware 9.4.3, serial number replaced.
+# Byte layout is documented in lib/src/devices/soundcore/a3134/packets.rs.
+# Commands: volume [1, 136], auto power off [1, 134], speaker prompts [1, 144], play/pause [1, 145],
+# BassUp [2, 132], EQ [2, 136], lights on [14, 8], light brightness [14, 5], light effect [14, 7],
+# Auracast [16, 113], button light [16, 146] (read with [16, 147]).
+
+name = "soundcore Boom 2 Plus"
+mac_address = "00:00:00:00:31:34"
+rfcomm_uuid = "0CF12D31-FAC3-4553-BD80-D6832E7B3134"
+has_checksum = true
+
+[[responses]]
+command = [1, 1]
+response = [
+    5,   # volume (0-31)
+    4,   # battery (0-5)
+    0,   # is charging
+    1,   # unknown
+    1,   # speaker prompts
+    1,   # auto power off enabled
+    2,   # auto power off duration (0=5m, 1=10m, 2=20m, 3=60m)
+    57,  # FW start (format is x.x.x rather than xx.xx)
+    46,
+    52,
+    46,
+    51,  # FW end
+    65,  # SN start
+    66,
+    67,
+    68,
+    69,
+    70,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    65,
+    66,
+    67,
+    68,  # SN end
+    1, 49, 0, 0, 0, 0,
+    120, 0, 0, 120, 0, 0, 120, 0, 0, 120, 0, 0, 120, 0, 0,
+    120, 0, 0, 120, 0, 0, 120, 0, 0, 120, 0, 0, 121, 0, 0,
+    86, 7, 34, 0, 0, 6, 255, 0, 216, 138, 0, 255, 0, 20, 255, 1,
+    184, 255, 255, 128, 0, 255, 9, 67, 1, 1, 19, 255, 42, 2, 4, 255,
+    30, 0, 255, 122, 0, 255, 168, 0, 255, 226, 0, 3, 1, 255, 255, 255,
+    4, 4, 0, 20, 255, 94, 0, 255, 138, 0, 255, 204, 0, 255, 5, 2,
+    97, 8, 255, 4, 255, 230, 6, 2, 0, 20, 255, 204, 0, 255, 7, 2,
+    0, 173, 255, 0, 255, 204, 1, 0,
+]
+
+[[responses]]
+# button light brightness (the soundcore app only uses 0 and 100)
+command = [16, 147]
+response = [100]
